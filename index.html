@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NIGHT SHIFT</title>
+<meta name="description" content="A pixel-art street corner where it is always about 2 AM. Rain, wind, earthquakes and solar storms from the real world play the band.">
+<meta name="theme-color" content="#080b0d">
+<meta property="og:title" content="NIGHT SHIFT">
+<meta property="og:description" content="A street corner where it is always about 2 AM. The real world plays the band.">
+<meta property="og:image" content="media/night-shift.png">
+<link rel="icon" href="media/icon.png">
+<link rel="preload" href="fonts/precinct.woff" as="font" type="font/woff" crossorigin>
+<style>
+@font-face{font-family:PRECINCT;src:url(fonts/precinct.woff) format("woff");font-display:block}
+:root{color-scheme:dark;--night:#080b0d;--wall:#0f1719;--slate:#83967f;--bone:#d3d8b5;--lamp:#ffd280;--pad:max(20px,env(safe-area-inset-left))}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--bone);font:16px/24px PRECINCT,ui-monospace,monospace;-webkit-font-smoothing:none;overflow:hidden}
+#view{position:fixed;inset:0;overflow:hidden}
+#scene{position:absolute;display:block;image-rendering:pixelated;max-width:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+h1,h2,p,ul{margin:0;padding:0;font-weight:400}
+.sr{position:absolute;clip-path:inset(50%)}
+#words{position:absolute;left:var(--pad);bottom:max(20px,env(safe-area-inset-bottom));max-width:min(760px,calc(100vw - 480px));opacity:0;transition:opacity .6s;pointer-events:none}
+.talk #words{opacity:1}
+#say{font-size:32px;line-height:40px;text-wrap:balance}
+#say,#small{width:fit-content;background:var(--night);padding:4px 12px}
+#small{color:var(--slate)}
+#small:empty{display:none}
+nav{position:absolute;right:var(--pad);bottom:max(20px,env(safe-area-inset-bottom));display:flex;transition:opacity .4s}
+nav button{min-height:44px;padding:0 14px;background:var(--night)}
+nav button:hover{color:var(--lamp)}
+.idle nav{opacity:0;pointer-events:none}.idle{cursor:none}
+.tall #words{top:calc(var(--floor) + 8px);bottom:auto;max-width:none;right:var(--pad)}.tall #words p{padding-left:0}
+@media(max-width:900px){#words{max-width:none;right:var(--pad);bottom:76px}#say{font-size:24px;line-height:32px}nav{left:var(--pad);justify-content:space-between}nav button{padding:0 8px}}
+dialog{margin:0 0 0 auto;width:min(620px,100vw);height:100dvh;max-width:none;max-height:none;border:0;background:var(--wall);color:var(--bone);padding:28px clamp(20px,5vw,40px) 64px;overflow-y:auto}
+dialog::backdrop{background:rgb(8 11 13/.55)}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.head button{min-height:44px;color:var(--lamp)}
+h2{font-size:32px;line-height:40px;color:var(--lamp)}
+section+section{margin-top:56px}section h2+p{color:var(--slate)}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+th,td{font-weight:400;text-align:left;vertical-align:top;padding:8px 12px 8px 0}
+td{color:var(--slate)}td:nth-child(3){color:var(--bone)}.odd td:last-child{color:var(--lamp)}
+#log{list-style:none;margin-top:16px}#log li{padding:12px 0}#log b{font-weight:400;color:var(--lamp);margin-right:16px}#log span{color:var(--slate)}
+#stages{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:8px}#stages button{min-height:44px}#stages [aria-pressed=true]{color:var(--lamp);box-shadow:inset 0 -2px var(--lamp)}
+.src{color:var(--slate)}.src a{color:var(--bone)}.src p+p{margin-top:12px}
+@media(max-width:560px){tr{display:grid;grid-template-columns:88px 1fr;padding:8px 0}th{grid-row:1/4}th,td{padding:0}td{grid-column:2}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<h1 class="sr">NIGHT SHIFT</h1>
+<div id="view"><canvas id="scene" width="384" height="216" role="img" aria-label="A pixel-art street corner at night. A jazz band plays in a lit club window under an elevated train, and a watchman walks by with a lantern."></canvas></div>
+<div id="words" aria-live="polite"><p id="say"></p><p id="small"></p></div>
+<nav aria-label="Controls"><button id="soundBtn">Sound on</button><button id="bookBtn">The book</button><button id="fullBtn">Full screen</button></nav>
+<dialog id="book" aria-labelledby="tonight">
+<div class="head"><h2 id="tonight">Tonight</h2><button id="close">Close</button></div>
+<section><p id="where"></p><table><tbody id="signals"></tbody></table></section>
+<section><h2>The watchman's book</h2><p id="count"></p><ul id="log"></ul></section>
+<section><h2>Rehearsals</h2><p>Most real nights are quiet. These are staged.</p><div id="stages"></div></section>
+<section class="src"><p>The corner is invented. Its weather comes from a city where it is close to 2 AM right now, and each reading is compared with past nights in that city, in that month.</p><p>Data: <a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://earthquake.usgs.gov/">USGS</a>, <a href="https://www.swpc.noaa.gov/">NOAA</a> and <a href="https://kp.gfz.de/">GFZ Potsdam</a>. This is a picture, not a warning service.</p></section>
+</dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

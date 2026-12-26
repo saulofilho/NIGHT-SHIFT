@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NIGHT SHIFT mood board</title>
+<style>
+@font-face{font-family:PRECINCT;src:url(fonts/precinct.woff) format("woff");font-display:block}
+@font-face{font-family:MARQUEE;src:url(fonts/marquee.woff) format("woff");font-display:block}
+:root{color-scheme:dark;--c0:#080b0d;--c1:#0f1719;--c3:#2b4040;--c5:#83967f;--c6:#d3d8b5;--c11:#e39428;--c12:#ffd280;--c14:#ee4a2c;--pad:clamp(16px,4vw,64px)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--c0);color:var(--c6);font:16px/24px PRECINCT,ui-monospace,monospace;-webkit-font-smoothing:none;overflow-x:hidden}
+canvas{display:block;image-rendering:pixelated}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid var(--c12);outline-offset:4px}
+h1,h2,p,dl,dd,ol{margin:0;padding:0}
+h2{font:400 32px/40px PRECINCT,monospace;color:var(--c12);max-width:26em;text-wrap:balance}
+#stage{overflow:hidden;display:flex;justify-content:center}
+#stage canvas{flex:none}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:0 28px;padding:4px var(--pad);background:var(--c1);position:sticky;bottom:0;z-index:2}
+.bar button{min-height:44px;color:var(--c5)}
+.bar button:hover{color:var(--c6)}
+.bar [aria-pressed=true]{color:var(--c12);box-shadow:inset 0 -2px var(--c12)}
+#sound{margin-left:auto;color:var(--c14)}
+#say{padding:32px var(--pad) 0;font-size:32px;line-height:40px;min-height:112px;max-width:1300px;text-wrap:balance}
+#src{padding:12px var(--pad) 0;color:var(--c5)}
+section{padding:104px var(--pad) 0}
+section>p{max-width:62ch;margin-top:12px}
+.players{display:grid;grid-template-columns:repeat(4,1fr);gap:32px;margin-top:40px}
+.players canvas,.levels canvas{width:100%;height:auto}
+.players h3{font:400 32px/40px PRECINCT,monospace;margin:16px 0 8px}
+.players b{font-weight:400;color:var(--c12);display:block;margin-bottom:8px}
+.levels{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:40px}
+.levels div{padding-top:10px}
+#ramp{display:flex;height:96px;margin-top:40px}#ramp i{flex:1}
+#globe{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 24px;margin-top:32px;color:var(--c5)}
+#globe span{display:flex;justify-content:space-between}
+#globe .on{color:var(--c12)}
+.end{display:grid;grid-template-columns:1fr 1fr;gap:64px;padding-bottom:120px}
+.end ol{list-style:none;margin-top:20px}.end li{margin-bottom:16px;max-width:52ch}
+@media(max-width:820px){.players{grid-template-columns:1fr 1fr;gap:32px 16px}.end{grid-template-columns:1fr}.levels{grid-template-columns:repeat(5,38vw);overflow-x:auto;margin-right:calc(-1*var(--pad))}#say{font-size:24px;line-height:32px}#sound{margin-left:0}section{padding-top:72px}.end{gap:72px}}
+</style>
+</head>
+<body>
+<h1 style="position:absolute;clip-path:inset(50%)">NIGHT SHIFT mood board</h1>
+<div id="stage"><canvas id="hero" width="384" height="216" role="img" aria-label="A pixel-art street corner at night: a jazz band plays in a lit club window under an elevated train"></canvas></div>
+<nav class="bar" aria-label="Choose a night"><span id="nights" style="display:contents"></span><button id="sound" aria-pressed="false">Hear the band</button></nav>
+<p id="say" aria-live="polite">Listening to the world.</p>
+<p id="src"></p>
+
+<section><h2>Every signal is one musician. The world decides who plays.</h2>
+<div class="players" id="players"></div></section>
+
+<section><h2>One number: how many people can't sleep.</h2>
+<p>No gauge and no dashboard. The stranger the night, the more windows are lit.</p>
+<div class="levels" id="levels"></div></section>
+
+<section><h2>It is always about 2 AM.</h2>
+<p>The corner is invented, but the sky is borrowed. The scene follows the night around the planet and takes its weather from a city where it is close to two in the morning right now.</p>
+<div id="globe"></div></section>
+
+<section><h2>Sodium: bottle green and street-lamp amber.</h2>
+<p>Green is the night, amber is anyone still awake, and red belongs to the club. Aurora green appears only when the sun misbehaves.</p>
+<div id="ramp" aria-hidden="true"></div></section>
+
+<section class="end"><div><h2>House rules</h2><ol>
+<li>One street corner, forever. The world changes, the camera never does.</li>
+<li>Its own look: green and amber, never the ink, paper and red of COLD CASE.</li>
+<li>Nothing moves without a reason: a signal or a note.</li>
+<li>A quiet night must be worth watching. Most nights are quiet.</li>
+<li>Earthquakes hurt people. The city sways; it never jokes and never collapses.</li>
+</ol></div><div><h2>Still open</h2><ol>
+<li>Does the watchman find things, one small event each night?</li>
+<li>What counts as strange? This board uses fixed limits. The real one should learn what is normal from past nights.</li>
+</ol></div></section>
+
+<script type="module">
+import { render, blit, W, PALETTES, PLAYERS, windowsAwake, windowsTotal } from './scene.js';
+import { NIGHTS } from './nights.js';
+import { readWorld, CITIES, localTime, cityAtTwo } from './live.js';
+import { Band } from './band.js';
+const $ = s => document.querySelector(s), hero = $('#hero'), band = new Band(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pal = 'sodium'; let night = 'live', world = null, cur = { ...NIGHTS.quiet };
+const SAY = { quiet: 'A quiet night. The band plays to an empty street.', rain: 'Rain. The drummer picks up the brushes and does not put them down.', tremor: 'The ground moves. The sign goes out, the bass gets nervous and everyone wakes up.', aurora: 'A solar storm. The sky is wrong, and the vibes player is bowing the bars.', fog: 'Fog. The city is gone past the second lamp. The train still runs.' };
+const target = () => night === 'live' ? world?.n ?? NIGHTS.quiet : NIGHTS[night];
+
+function size() { const d = devicePixelRatio || 1, k = Math.max(1, Math.ceil(document.documentElement.clientWidth * d / W - .02)) / d; hero.style.width = W * k + 'px'; hero.style.height = 216 * k + 'px'; }
+addEventListener('resize', size); size();
+
+const names = { live: 'Live', quiet: 'Quiet', rain: 'Rain', tremor: 'Tremor', aurora: 'Solar storm', fog: 'Fog' };
+for (const k in names) { const b = document.createElement('button'); b.textContent = names[k]; b.dataset.k = k; b.onclick = () => { night = k; tell(); }; $('#nights').append(b); }
+const two = v => String(v).padStart(2, '0');
+function tell() {
+  for (const b of document.querySelectorAll('#nights button')) b.setAttribute('aria-pressed', b.dataset.k === night);
+  if (night !== 'live') { $('#say').textContent = SAY[night]; $('#src').textContent = 'A staged night, to show the range.'; return; }
+  if (!world) return;
+  const { n, name, raw: r, failed } = world, bits = [`${two(n.hour)}:${two(n.minute)} in ${name}.`];
+  if (r.rain != null) bits.push(r.rain > 2 ? 'It is raining hard.' : r.rain > 0 ? 'A little rain.' : n.fog > .3 ? 'No rain, but you can\'t see the corner.' : n.wind > .5 ? 'Dry, with a mean wind.' : 'No rain.');
+  if (r.mag != null) bits.push(r.age < 90 ? `The ground moved ${r.age} minutes ago: ${r.mag.toFixed(1)}, ${r.place}.` : 'The ground has been still for a while.');
+  if (r.kp != null) bits.push(r.kp >= 5 ? 'There is a storm on the sun.' : 'The sun is behaving.');
+  $('#say').textContent = failed === 3 ? 'The line is dead. Showing a quiet night.' : bits.join(' ');
+  $('#src').textContent = `Real data, read now. Strangeness ${n.level} of 5: ${windowsAwake(n.level)} of ${windowsTotal} windows awake.` + (failed && failed < 3 ? ` ${failed} feed did not answer.` : '');
+}
+
+const CAST = [['bass', 'Bass', 'Earthquakes', 'USGS, last 24 hours', 'The buildings sway from the top down and the sign blacks out. The bass stops resting and walks.', r => r.mag != null ? `Last: ${r.mag.toFixed(1)}, ${r.place}` : '', 'tremor'],
+  ['drums', 'Drums', 'Rain', 'Open-Meteo', 'Streaks, splashes, a street like a mirror and a red umbrella. Brushes fill every gap.', r => r.rain != null ? `Now: ${r.rain} mm` : '', 'rain'],
+  ['vibes', 'Vibes', 'Solar storms', 'NOAA, Kp index', 'Aurora where no aurora should be. The bars are bowed instead of struck.', r => r.kp != null ? `Now: Kp ${r.kp}` : '', 'aurora'],
+  ['horn', 'Trumpet', 'Wind', 'Open-Meteo', 'Newspapers cross the road and the steam leans. A muted trumpet answers from the back.', r => r.wind != null ? `Now: ${r.wind} km/h` : '', 'rain']];
+for (const [k, title, sig, src, text] of CAST) { const d = document.createElement('div'); d.innerHTML = `<canvas width="22" height="34" id="p-${k}"></canvas><h3>${title}</h3><b>${sig}<br><span id="v-${k}">${src}</span></b>${text}`; $('#players').append(d); }
+for (let l = 1; l <= 5; l++) { const d = document.createElement('div'); d.innerHTML = `<canvas width="96" height="116" id="l-${l}"></canvas><div>${['Asleep', 'Restless', 'Uneasy', 'Awake', 'Nobody sleeps'][l - 1]}</div>`; $('#levels').append(d); }
+$('#ramp').innerHTML = PALETTES[pal].map(c => `<i style="background:${c}"></i>`).join('');
+function stills() {
+  for (const [k, , , , , , n] of CAST) blit($('#p-' + k), render(NIGHTS.quiet, 3, { [k]: .45 }), pal, Math.min(PLAYERS[k] - 11, 218), 126);
+  for (let l = 1; l <= 5; l++) blit($('#l-' + l), render({ ...NIGHTS.quiet, level: l }, 3), pal, 288, 28);
+}
+function globe() { const c = cityAtTwo(); $('#globe').innerHTML = CITIES.map(x => { const t = localTime(x[3]); return `<span class="${x === c ? 'on' : ''}">${x[0]}<span>${two(t.hour)}:${two(t.minute)}</span></span>`; }).join(''); }
+
+$('#sound').onclick = e => { const on = !band.a; on ? (band.n = cur, band.start()) : band.stop(); e.target.textContent = on ? 'Stop the band' : 'Hear the band'; e.target.setAttribute('aria-pressed', on); };
+async function refresh() { world = await readWorld(); for (const [k, , , src, , f] of CAST) $('#v-' + k).textContent = f(world.raw) || src; globe(); if (night === 'live') tell(); }
+
+let lastT = 0, seen = true; new IntersectionObserver(e => { seen = e[0].isIntersecting; }).observe(hero);
+function frame(ms) {
+  requestAnimationFrame(frame); const dt = (ms - lastT) / 1000; if (dt < 1 / 15) return; lastT = ms; const g = target(), k = Math.min(1, dt * 1.4);
+  for (const f of ['rain', 'wind', 'quake', 'kp', 'fog', 'cloud']) cur[f] += (g[f] - cur[f]) * k; for (const f of ['moon', 'hour', 'minute', 'level']) cur[f] = g[f];
+  const h = band.frame(Math.min(dt, .2)); if (seen) blit(hero, render(cur, still ? 9 : ms / 1000, h), pal);
+}
+stills(); globe(); tell(); requestAnimationFrame(frame); refresh(); setInterval(refresh, 5 * 60e3);
+</script>
+</body>
+</html>
