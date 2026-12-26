@@ -20,13 +20,13 @@ export async function readWorld(before = null) {
   const rain = last(h?.rain), wind = last(h?.wind_speed_10m), vis = last(h?.visibility), cloud = last(h?.cloud_cover), kp = k?.length ? Number(k.at(-1).Kp) : null;
   const quakes = (q?.features ?? []).map(f => f.properties).filter(p => p.mag != null && p.type === 'earthquake'), big = quakes.reduce((a, b) => !a || b.mag > a.mag ? b : a, null);
   const sway = Math.max(0, ...quakes.map(p => clamp((p.mag - 4.5) / 4) * Math.exp(-age(p.time) / 6)));
-  const [nr, nw, nv] = NORMAL[name]?.[+date.slice(5, 7) - 1] ?? [];
+  const [nr, nw] = NORMAL[name]?.[+date.slice(5, 7) - 1] ?? [];
   const signals = {
     quake: { v: big?.mag ?? null, level: rank('quake', big?.mag, WORLD.quake), text: big ? `M ${big.mag.toFixed(1)}, ${big.place}` : null },
     rain: { v: rain, level: rank('rain', rain, nr), text: rain != null ? `${rain.toFixed(1)} mm/h` : null },
     kp: { v: kp, level: rank('kp', kp, WORLD.kp), text: kp != null ? `Kp ${kp.toFixed(1)}` : null },
     wind: { v: wind, level: rank('wind', wind, nw), text: wind != null ? `${Math.round(wind)} km/h` : null },
-    fog: { v: vis, level: rank('fog', vis, nv), text: vis != null ? `sees ${vis >= 1000 ? (vis / 1000).toFixed(vis < 1e4 ? 1 : 0) + ' km' : Math.round(vis) + ' m'}` : null },
+    fog: { v: vis, level: rank('fog', vis), text: vis != null ? `sees ${vis >= 1000 ? (vis / 1000).toFixed(vis < 1e4 ? 1 : 0) + ' km' : Math.round(vis) + ' m'}` : null },
   };
   const failed = res.filter(r => r.status === 'rejected').length;
   if (failed === 3 && before) return { ...before, stale: true };

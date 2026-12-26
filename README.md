@@ -2,6 +2,8 @@
 
 A pixel-art street corner where it is always about 2 AM. Rain, wind, earthquakes and solar storms from the real world play the band.
 
+**[Open the corner](https://saulofilho.github.io/NIGHT-SHIFT/)**
+
 ![The corner on a rainy night: a jazz band in a lit window, an elevated train and a watchman with a lantern](media/night-shift.png)
 
 The corner is invented, but its sky is borrowed. NIGHT SHIFT follows the night around the planet: it picks a city where it is close to two in the morning right now and brings its weather to the street. Leave it open in full screen and it moves on to the next city by itself.
@@ -26,15 +28,16 @@ The corner is invented, but its sky is borrowed. NIGHT SHIFT follows the night a
 
 There is no gauge. The stranger the night, the more windows are lit.
 
-"Strange" is not a fixed limit. Heavy rain is ordinary in Dhaka in July and odd in December, so each reading is compared with past nights in the same city and month. Above 90 % of them is level 2, above 97 % level 3, above 99.3 % level 4 and above 99.9 % level 5. The strangest signal sets the level.
+"Strange" is not a fixed limit. Heavy rain is ordinary in Dhaka in July and odd in December, so rain and wind are compared with past nights in the same city and month, and earthquakes and solar storms with the last eleven years. Above 90 % of them is level 2, above 97 % level 3, above 99.3 % level 4 and above 99.9 % level 5. The strangest signal sets the level.
 
-Most nights should be quiet, so I replayed 30,681 real ones, from 2022 to 2025, in all 21 cities:
+Fog is the exception. The weather model behind the visibility changed over the years, so its past cannot be compared: clear nights in Dhaka went from 24 km to 6 km without the air changing that much. Fog uses the usual limits instead: mist below 2 km, fog below 1 km, thick fog below 200 m.
+
+Most nights should be quiet, so I replayed real ones in all 21 cities. The table was made from 2022 to 2025 weather. 2026 is the honest test, because the table has never seen it.
 
 | Level | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
-| Nights | 71.2 % | 17.9 % | 7.9 % | 2.6 % | 0.4 % |
-
-The table was built from those same years, so read this as a check of the balance, not as a forecast.
+| 2022 to 2025, 30,681 nights | 71.6 % | 17.2 % | 8.0 % | 2.8 % | 0.4 % |
+| 2026, 7,518 nights | 72.4 % | 14.9 % | 9.4 % | 3.1 % | 0.1 % |
 
 ## The watchman's book
 
@@ -73,13 +76,14 @@ Then open <http://localhost:9553>.
 | `js/strange.js`, `js/normals.js` | How strange a reading is, and the table behind it |
 | `tools/check.mjs` | Checks every find, the table and the balance |
 | `tools/normals.mjs` | Downloads the history and rebuilds the table, about 10 minutes |
+| `tools/fetch-test-year.mjs` | Downloads 2026 for the check, about 2 minutes |
 | `tools/shot.mjs` | Stills and frames without a browser |
 | `moodboard/` | Where it started |
 
 ## Limits
 
 - Weather is a model's estimate for the city, not a gauge on a roof.
-- The table covers four years of weather, so level 5 for rain, wind and fog means "the most in those years", not "once in a century".
+- The table covers four years of weather, so level 5 for rain and wind means "the most in those years", not "once in a century".
 - Solar and earthquake levels use 2015 to 2025, about one solar cycle.
 - If a feed fails, its musician plays as on a quiet night and the page says so.
 - This is a picture, not a warning service.

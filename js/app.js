@@ -1,7 +1,7 @@
 import { render, blit, W, H, windowsAwake, windowsTotal } from './scene.js';
 import { NIGHTS, NAMES } from './nights.js';
 import { readWorld, localTime, moonPhase } from './live.js';
-import { RARITY } from './strange.js';
+import { RARITY, FOG_WORDS } from './strange.js';
 import { FINDS, findFor, watchman } from './finds.js';
 import { Band } from './band.js';
 const $ = s => document.querySelector(s), cv = $('#scene'), band = new Band(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -24,7 +24,7 @@ let hush; function say(text, small = '', hold = 14) { $('#say').textContent = te
 const NOTE = {
   rain: ['', '', 'It is raining more than it usually does here.', 'Heavy rain, even for this city.', 'Rain like this almost never falls here.', 'Nobody here remembers rain like this.'],
   wind: ['', '', 'A strong wind for this time of year.', 'The wind is up. Hold your hat.', 'The wind is trying the doors.', 'Nobody here remembers wind like this.'],
-  fog: ['', '', 'Hazier than usual.', 'Fog tonight.', 'You cannot see the end of the street.', 'The fog has eaten the city.'],
+  fog: ['', '', 'Mist tonight.', 'Fog tonight.', 'The fog has eaten the city.', ''],
   kp: ['', '', 'The sun is restless.', 'A storm on the sun.', 'A big storm on the sun.', 'The sky is on fire, from one pole to the other.'],
   quake: ['', '', 'The earth moved today.', 'The earth moved hard today.', 'A great earthquake, somewhere in the world.', 'One of the largest earthquakes in years.'] };
 function report(hold) {
@@ -45,7 +45,7 @@ function note() {
 const SIG = [['quake', 'Bass', 'Largest quake, 24 h'], ['rain', 'Drums', 'Rain'], ['kp', 'Vibes', 'Solar storm'], ['wind', 'Trumpet', 'Wind'], ['fog', 'Nobody', 'Fog']];
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 function openBook() {
-  const tb = $('#signals'); tb.replaceChildren(); for (const [k, who, what] of SIG) { const s = world?.signals[k], tr = el('tr'); if (s?.level > 1) tr.className = 'odd'; const where = k === 'quake' ? ['', 'an ordinary day', '1 day in 10', '1 day in 30', '1 day in 140', '1 day in 1000'] : k === 'kp' ? ['', 'normal', ...RARITY.slice(2)] : RARITY; tr.append(el('th', who), el('td', what), el('td', s?.text ?? 'no answer'), el('td', s?.text ? where[s.level] : '')); tb.append(tr); }
+  const tb = $('#signals'); tb.replaceChildren(); for (const [k, who, what] of SIG) { const s = world?.signals[k], tr = el('tr'); if (s?.level > 1) tr.className = 'odd'; const where = k === 'quake' ? ['', 'an ordinary day', '1 day in 10', '1 day in 30', '1 day in 140', '1 day in 1000'] : k === 'kp' ? ['', 'normal', ...RARITY.slice(2)] : k === 'fog' ? FOG_WORDS : RARITY; tr.append(el('th', who), el('td', what), el('td', s?.text ?? 'no answer'), el('td', s?.text ? where[s.level] : '')); tb.append(tr); }
   $('#where').textContent = world ? `${world.name}, ${new Date(world.date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. Strangeness ${world.n.level} of 5.` : 'No reading yet.';
   const kinds = new Set(book.map(b => b.id)); $('#count').textContent = book.length ? `${kinds.size} of ${FINDS.length} things seen, over ${book.length} ${book.length === 1 ? 'night' : 'nights'}.` : 'Nothing written yet. Stay until the watchman stops.';
   $('#log').replaceChildren(...book.slice(0, 60).map(b => { const li = el('li'), f = FINDS.find(x => x.id === b.id); li.append(el('b', f?.name ?? b.id), el('span', `${b.city}, ${new Date(b.date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`), el('p', f?.line ?? '')); return li; }));
