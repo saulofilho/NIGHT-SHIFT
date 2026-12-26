@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NIGHT SHIFT mood board</title>
 <style>
-@font-face{font-family:PRECINCT;src:url(fonts/precinct.woff) format("woff");font-display:block}
-@font-face{font-family:MARQUEE;src:url(fonts/marquee.woff) format("woff");font-display:block}
+@font-face{font-family:PRECINCT;src:url(../fonts/precinct.woff) format("woff");font-display:block}
 :root{color-scheme:dark;--c0:#080b0d;--c1:#0f1719;--c3:#2b4040;--c5:#83967f;--c6:#d3d8b5;--c11:#e39428;--c12:#ffd280;--c14:#ee4a2c;--pad:clamp(16px,4vw,64px)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--c0);color:var(--c6);font:16px/24px PRECINCT,ui-monospace,monospace;-webkit-font-smoothing:none;overflow-x:hidden}
@@ -69,16 +68,16 @@ section>p{max-width:62ch;margin-top:12px}
 <li>Nothing moves without a reason: a signal or a note.</li>
 <li>A quiet night must be worth watching. Most nights are quiet.</li>
 <li>Earthquakes hurt people. The city sways; it never jokes and never collapses.</li>
-</ol></div><div><h2>Still open</h2><ol>
-<li>Does the watchman find things, one small event each night?</li>
-<li>What counts as strange? This board uses fixed limits. The real one should learn what is normal from past nights.</li>
+</ol></div><div><h2>Questions, now answered</h2><ol>
+<li>Does the watchman find things? Settled: one small thing per city, per night.</li>
+<li>What counts as strange? Settled in version 1: each city is compared with its own past nights.</li>
 </ol></div></section>
 
 <script type="module">
-import { render, blit, W, PALETTES, PLAYERS, windowsAwake, windowsTotal } from './scene.js';
-import { NIGHTS } from './nights.js';
-import { readWorld, CITIES, localTime, cityAtTwo } from './live.js';
-import { Band } from './band.js';
+import { render, blit, W, PALETTES, PLAYERS, windowsAwake, windowsTotal } from '../js/scene.js';
+import { NIGHTS } from '../js/nights.js';
+import { readWorld, CITIES, localTime, cityAtTwo } from '../js/live.js';
+import { Band } from '../js/band.js';
 const $ = s => document.querySelector(s), hero = $('#hero'), band = new Band(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pal = 'sodium'; let night = 'live', world = null, cur = { ...NIGHTS.quiet };
 const SAY = { quiet: 'A quiet night. The band plays to an empty street.', rain: 'Rain. The drummer picks up the brushes and does not put them down.', tremor: 'The ground moves. The sign goes out, the bass gets nervous and everyone wakes up.', aurora: 'A solar storm. The sky is wrong, and the vibes player is bowing the bars.', fog: 'Fog. The city is gone past the second lamp. The train still runs.' };
@@ -94,18 +93,18 @@ function tell() {
   for (const b of document.querySelectorAll('#nights button')) b.setAttribute('aria-pressed', b.dataset.k === night);
   if (night !== 'live') { $('#say').textContent = SAY[night]; $('#src').textContent = 'A staged night, to show the range.'; return; }
   if (!world) return;
-  const { n, name, raw: r, failed } = world, bits = [`${two(n.hour)}:${two(n.minute)} in ${name}.`];
-  if (r.rain != null) bits.push(r.rain > 2 ? 'It is raining hard.' : r.rain > 0 ? 'A little rain.' : n.fog > .3 ? 'No rain, but you can\'t see the corner.' : n.wind > .5 ? 'Dry, with a mean wind.' : 'No rain.');
-  if (r.mag != null) bits.push(r.age < 90 ? `The ground moved ${r.age} minutes ago: ${r.mag.toFixed(1)}, ${r.place}.` : 'The ground has been still for a while.');
-  if (r.kp != null) bits.push(r.kp >= 5 ? 'There is a storm on the sun.' : 'The sun is behaving.');
+  const { n, name, signals: g, failed } = world, bits = [`${two(n.hour)}:${two(n.minute)} in ${name}.`];
+  if (g.rain.v != null) bits.push(g.rain.v > 2 ? 'It is raining hard.' : g.rain.v > 0 ? 'A little rain.' : g.fog.level > 1 ? 'No rain, but you can\'t see the corner.' : n.wind > .5 ? 'Dry, with a mean wind.' : 'No rain.');
+  if (g.quake.v != null) bits.push(`Strongest earthquake today: ${g.quake.text.replace('M ', '')}.`);
+  if (g.kp.v != null) bits.push(g.kp.v >= 5 ? 'There is a storm on the sun.' : 'The sun is behaving.');
   $('#say').textContent = failed === 3 ? 'The line is dead. Showing a quiet night.' : bits.join(' ');
   $('#src').textContent = `Real data, read now. Strangeness ${n.level} of 5: ${windowsAwake(n.level)} of ${windowsTotal} windows awake.` + (failed && failed < 3 ? ` ${failed} feed did not answer.` : '');
 }
 
-const CAST = [['bass', 'Bass', 'Earthquakes', 'USGS, last 24 hours', 'The buildings sway from the top down and the sign blacks out. The bass stops resting and walks.', r => r.mag != null ? `Last: ${r.mag.toFixed(1)}, ${r.place}` : '', 'tremor'],
-  ['drums', 'Drums', 'Rain', 'Open-Meteo', 'Streaks, splashes, a street like a mirror and a red umbrella. Brushes fill every gap.', r => r.rain != null ? `Now: ${r.rain} mm` : '', 'rain'],
-  ['vibes', 'Vibes', 'Solar storms', 'NOAA, Kp index', 'Aurora where no aurora should be. The bars are bowed instead of struck.', r => r.kp != null ? `Now: Kp ${r.kp}` : '', 'aurora'],
-  ['horn', 'Trumpet', 'Wind', 'Open-Meteo', 'Newspapers cross the road and the steam leans. A muted trumpet answers from the back.', r => r.wind != null ? `Now: ${r.wind} km/h` : '', 'rain']];
+const CAST = [['bass', 'Bass', 'Earthquakes', 'USGS, last 24 hours', 'The buildings sway from the top down and the sign blacks out. The bass stops resting and walks.', g => g.quake.text && `Strongest: ${g.quake.text}`, 'tremor'],
+  ['drums', 'Drums', 'Rain', 'Open-Meteo', 'Streaks, splashes, a street like a mirror and a red umbrella. Brushes fill every gap.', g => g.rain.text && `Now: ${g.rain.text}`, 'rain'],
+  ['vibes', 'Vibes', 'Solar storms', 'NOAA, Kp index', 'Aurora where no aurora should be. The bars are bowed instead of struck.', g => g.kp.text && `Now: ${g.kp.text}`, 'aurora'],
+  ['horn', 'Trumpet', 'Wind', 'Open-Meteo', 'Newspapers cross the road and the steam leans. A muted trumpet answers from the back.', g => g.wind.text && `Now: ${g.wind.text}`, 'rain']];
 for (const [k, title, sig, src, text] of CAST) { const d = document.createElement('div'); d.innerHTML = `<canvas width="22" height="34" id="p-${k}"></canvas><h3>${title}</h3><b>${sig}<br><span id="v-${k}">${src}</span></b>${text}`; $('#players').append(d); }
 for (let l = 1; l <= 5; l++) { const d = document.createElement('div'); d.innerHTML = `<canvas width="96" height="116" id="l-${l}"></canvas><div>${['Asleep', 'Restless', 'Uneasy', 'Awake', 'Nobody sleeps'][l - 1]}</div>`; $('#levels').append(d); }
 $('#ramp').innerHTML = PALETTES[pal].map(c => `<i style="background:${c}"></i>`).join('');
@@ -116,7 +115,7 @@ function stills() {
 function globe() { const c = cityAtTwo(); $('#globe').innerHTML = CITIES.map(x => { const t = localTime(x[3]); return `<span class="${x === c ? 'on' : ''}">${x[0]}<span>${two(t.hour)}:${two(t.minute)}</span></span>`; }).join(''); }
 
 $('#sound').onclick = e => { const on = !band.a; on ? (band.n = cur, band.start()) : band.stop(); e.target.textContent = on ? 'Stop the band' : 'Hear the band'; e.target.setAttribute('aria-pressed', on); };
-async function refresh() { world = await readWorld(); for (const [k, , , src, , f] of CAST) $('#v-' + k).textContent = f(world.raw) || src; globe(); if (night === 'live') tell(); }
+async function refresh() { world = await readWorld(world); for (const [k, , , src, , f] of CAST) $('#v-' + k).textContent = f(world.signals) || src; globe(); if (night === 'live') tell(); }
 
 let lastT = 0, seen = true; new IntersectionObserver(e => { seen = e[0].isIntersecting; }).observe(hero);
 function frame(ms) {
