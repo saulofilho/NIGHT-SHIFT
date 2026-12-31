@@ -27,12 +27,14 @@ const NOTE = {
   fog: ['', '', 'Mist tonight.', 'Fog tonight.', 'The fog has eaten the city.', ''],
   kp: ['', '', 'The sun is restless.', 'A storm on the sun.', 'A big storm on the sun.', 'The sky is on fire, from one pole to the other.'],
   quake: ['', '', 'The earth moved today.', 'The earth moved hard today.', 'A great earthquake, somewhere in the world.', 'One of the largest earthquakes in years.'] };
+const ago = t => { const m = Math.round((Date.now() - t) / 6e4), [n, unit] = m < 60 ? [m, 'minute'] : m < 2880 ? [Math.round(m / 60), 'hour'] : [Math.round(m / 1440), 'day']; return n < 1 ? 'a moment ago' : `${n} ${unit}${n === 1 ? '' : 's'} ago`; };
 function report(hold) {
   if (staged) return say(`Rehearsal: ${NAMES[staged].toLowerCase()}.`, 'A staged night, so you can see it. Nothing here goes in the book.', hold);
   if (!world) return say('Listening to the world.');
   const n = world.n, top = Object.entries(world.signals).filter(([, s]) => s.level > 1).sort((a, b) => b[1].level - a[1].level).slice(0, 2);
   const line = top.length ? top.map(([k, s]) => NOTE[k][s.level]).join(' ') : n.rain > 0 ? 'A little rain, nothing unusual.' : 'A normal night here.';
-  const small = world.stale ? 'The line is down. This is the last reading.' : world.failed === 3 ? 'The line is down. Showing a quiet night until it comes back.' : `${windowsAwake(n.level)} of ${windowsTotal} windows awake.${world.failed ? ' One of the feeds did not answer.' : ''}`;
+  const down = navigator.onLine ? 'The line is down.' : 'No internet.';
+  const small = world.stale ? `${down} The band is playing the last reading, from ${ago(world.readAt)}.` : world.failed === 3 ? `${down} Showing a quiet night until it comes back.` : `${windowsAwake(n.level)} of ${windowsTotal} windows awake.${world.failed ? ' One of the feeds did not answer.' : ''}`;
   const t = localTime(world.tz); say(`${two(t.hour)}:${two(t.minute)}, ${world.name}. ${world.failed === 3 && !world.stale ? '' : line}`, small, hold);
 }
 function begin() { visit = performance.now() / 1000; noted = false; const n = staged ? NIGHTS[staged] : world?.n ?? NIGHTS.quiet; find = FINDS.find(f => f.id === stagedFind) ?? (world || staged ? findFor(staged ? 'rehearsal|' + staged : world.key, n) : null); }
@@ -46,7 +48,7 @@ const SIG = [['quake', 'Bass', 'Largest quake, 24 h'], ['rain', 'Drums', 'Rain']
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 function openBook() {
   const tb = $('#signals'); tb.replaceChildren(); for (const [k, who, what] of SIG) { const s = world?.signals[k], tr = el('tr'); if (s?.level > 1) tr.className = 'odd'; const where = k === 'quake' ? ['', 'an ordinary day', '1 day in 10', '1 day in 30', '1 day in 140', '1 day in 1000'] : k === 'kp' ? ['', 'normal', ...RARITY.slice(2)] : k === 'fog' ? FOG_WORDS : RARITY; tr.append(el('th', who), el('td', what), el('td', s?.text ?? 'no answer'), el('td', s?.text ? where[s.level] : '')); tb.append(tr); }
-  $('#where').textContent = world ? `${world.name}, ${new Date(world.date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. Strangeness ${world.n.level} of 5.` : 'No reading yet.';
+  $('#where').textContent = world ? `${world.name}, ${new Date(world.date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. Strangeness ${world.n.level} of 5.${world.stale ? ` This is the last reading, from ${ago(world.readAt)}.` : ''}` : 'No reading yet.';
   const kinds = new Set(book.map(b => b.id)); $('#count').textContent = book.length ? `${kinds.size} of ${FINDS.length} things seen, over ${book.length} ${book.length === 1 ? 'night' : 'nights'}.` : 'Nothing written yet. Stay until the watchman stops.';
   $('#log').replaceChildren(...book.slice(0, 60).map(b => { const li = el('li'), f = FINDS.find(x => x.id === b.id); li.append(el('b', f?.name ?? b.id), el('span', `${b.city}, ${new Date(b.date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`), el('p', f?.line ?? '')); return li; }));
   if (!$('#book').open) $('#book').showModal();
@@ -68,6 +70,9 @@ cv.onclick = () => { if (!document.body.classList.contains('talk')) noted && !(p
 // ---- the clock of the world
 async function refresh() { const before = world; world = await readWorld(world ?? store.get('last', null)?.w ?? null); if (!world.stale && world.failed < 3) store.set('last', { w: world }); if (!staged && before?.key !== world.key) { begin(); report(16); } if ($('#book').open) openBook(); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && world && Date.now() - world.readAt > 6e5) refresh(); });
+// going offline is said at once, and coming back reads the world again
+addEventListener('offline', () => { if (staged || !world) return; if (world.failed < 3) world = { ...world, stale: true }; report(16); });
+addEventListener('online', async () => { await refresh(); if (!staged) report(16); });
 
 let last = 0, clock = 0;
 function frame(ms) {

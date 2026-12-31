@@ -57,6 +57,10 @@ The book stays in your browser. Nothing is sent anywhere.
 
 To jump to a staged night, add it to the address: `#night=rain`, `quiet`, `tremor`, `aurora` or `fog`. Staged nights never go in the book.
 
+## Install it
+
+NIGHT SHIFT is an app: install it from the browser menu ("Install", or "Add to Home Screen" on a phone) and it opens in its own window, also without internet. `sw.js` lists the files it keeps; it is generated, and needs a rebuild when a file is added, renamed or removed.
+
 ## Run it
 
 It is a static page with no build, no dependencies, no keys and no server of its own. It needs a web server only because browsers do not load modules from `file://`.
@@ -86,6 +90,7 @@ Then open <http://localhost:9553>.
 - The table covers four years of weather, so level 5 for rain and wind means "the most in those years", not "once in a century".
 - Solar and earthquake levels use 2015 to 2025, about one solar cycle.
 - If a feed fails, its musician plays as on a quiet night and the page says so.
+- Without internet, the band plays the last reading and the page says how old it is. With no reading yet, it is a quiet night.
 - This is a picture, not a warning service.
 
 ## Credits

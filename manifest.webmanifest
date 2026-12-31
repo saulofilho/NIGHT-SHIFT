@@ -1,0 +1,18 @@
+{
+  "id": "/NIGHT-SHIFT/",
+  "name": "NIGHT SHIFT",
+  "short_name": "NIGHT SHIFT",
+  "description": "A pixel-art street corner where it is always about 2 AM. Rain, wind, earthquakes and solar storms from the real world play the band.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080b0d",
+  "theme_color": "#080b0d",
+  "categories": ["music"],
+  "icons": [
+    { "src": "icons/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
